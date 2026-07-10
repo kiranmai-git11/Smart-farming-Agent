@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}AI Chat{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 chat-page-wrapper">
+  <div class="row g-0 chat-layout">
+
+    <!-- ── SIDEBAR ── -->
+    <div class="col-lg-3 chat-sidebar d-none d-lg-flex flex-column">
+      <div class="chat-sidebar-header">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <div class="ai-avatar-sm"><i class="bi bi-robot"></i></div>
+          <div>
+            <div class="fw-600">{{ agent_name }}</div>
+            <div class="ai-status"><span class="status-dot"></span>Online · IBM Granite</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick-ask topics -->
+      <div class="sidebar-section">
+        <small class="sidebar-label">QUICK TOPICS</small>
+        <div class="d-flex flex-column gap-1 mt-2">
+          {% set topics = [
+            ("🌾 Wheat Sowing","Tell me about wheat sowing in North India"),
+            ("🌾 Rice Paddy","Best rice variety for Kharif season?"),
+            ("🌱 Soil Testing","How to interpret my soil health card?"),
+            ("🐛 Pest Control","IPM tips for aphids on mustard"),
+            ("💧 Drip Irrigation","How to set up drip irrigation for vegetables?"),
+            ("💰 PM-KISAN","How do I apply for PM-KISAN scheme?"),
+            ("🌦️ Monsoon Tips","Farming tips for the monsoon season"),
+            ("🧪 Fertilizer Mix","What fertilizer ratio is best for paddy?"),
+          ] %}
+          {% for label, prompt in topics %}
+          <button class="quick-topic-btn" onclick="injectPrompt('{{ prompt }}')">
+            {{ label }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Language selector -->
+      <div class="sidebar-section mt-auto">
+        <small class="sidebar-label">LANGUAGE</small>
+        <select class="form-select form-select-sm mt-2" id="langSelect">
+          <option value="">Auto Detect</option>
+          <option value="English">English</option>
+          <option value="Hindi">Hindi (हिन्दी)</option>
+          <option value="Marathi">Marathi (मराठी)</option>
+          <option value="Punjabi">Punjabi (ਪੰਜਾਬੀ)</option>
+          <option value="Tamil">Tamil (தமிழ்)</option>
+          <option value="Telugu">Telugu (తెలుగు)</option>
+          <option value="Bengali">Bengali (বাংলা)</option>
+          <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+        </select>
+      </div>
+
+      <!-- Context panel -->
+      <div class="sidebar-section">
+        <small class="sidebar-label">CONTEXT (optional)</small>
+        <input type="text" id="ctxState" placeholder="State / Region" class="form-control form-control-sm mt-2 mb-2">
+        <input type="text" id="ctxCrop"  placeholder="Crop name" class="form-control form-control-sm mb-2">
+        <input type="text" id="ctxCity"  placeholder="City (for weather)" class="form-control form-control-sm">
+      </div>
+    </div>
+    <!-- end SIDEBAR -->
+
+    <!-- ── CHAT MAIN ── -->
+    <div class="col-lg-9 d-flex flex-column chat-main">
+
+      <!-- Chat header -->
+      <div class="chat-header d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          <div class="ai-avatar"><i class="bi bi-robot"></i></div>
+          <div>
+            <span class="fw-600">{{ agent_name }} — AI Farming Advisor</span>
+            <div class="ai-status"><span class="status-dot"></span>Powered by IBM Granite</div>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-danger rounded-pill"
+                  onclick="clearChat()" title="Clear conversation">
+            <i class="bi bi-trash me-1"></i>Clear
+          </button>
+          <a href="/dashboard" class="btn btn-sm btn-outline-success rounded-pill">
+            <i class="bi bi-grid me-1"></i>Dashboard
+          </a>
+        </div>
+      </div>
+
+      <!-- Messages container -->
+      <div class="chat-messages flex-grow-1" id="chatMessages">
+
+        <!-- Welcome message -->
+        <div class="msg-row msg-row-ai">
+          <div class="ai-avatar-xs"><i class="bi bi-robot"></i></div>
+          <div class="msg-bubble msg-bubble-ai">
+            <div class="msg-content">
+              <p class="mb-2">🌾 <strong>Namaste! I'm {{ agent_name }}, your AI Farming Advisor.</strong></p>
+              <p class="mb-2">I can help you with:</p>
+              <ul class="mb-2">
+                <li>🌱 Crop recommendations (soil, season, location)</li>
+                <li>🧪 Fertilizer and soil health guidance</li>
+                <li>🐛 Pest & disease diagnosis (IPM approach)</li>
+                <li>💧 Irrigation scheduling</li>
+                <li>🌦️ Weather-based farming advice</li>
+                <li>💰 Market prices and government schemes</li>
+              </ul>
+              <p class="mb-0">
+                <strong>Ask me anything in English or your regional language!</strong><br>
+                <small class="text-muted">आप हिंदी में भी पूछ सकते हैं।</small>
+              </p>
+            </div>
+            <div class="msg-time">Now · IBM Granite AI</div>
+          </div>
+        </div>
+
+        <!-- Previous conversation history -->
+        {% for turn in history %}
+          {% if turn.role == 'user' %}
+          <div class="msg-row msg-row-user">
+            <div class="msg-bubble msg-bubble-user">
+              <div class="msg-content">{{ turn.content }}</div>
+            </div>
+            <div class="user-avatar"><i class="bi bi-person"></i></div>
+          </div>
+          {% else %}
+          <div class="msg-row msg-row-ai">
+            <div class="ai-avatar-xs"><i class="bi bi-robot"></i></div>
+            <div class="msg-bubble msg-bubble-ai">
+              <div class="msg-content rendered-md">{{ turn.content }}</div>
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+
+      </div><!-- end chat-messages -->
+
+      <!-- Typing indicator (hidden by default) -->
+      <div class="typing-indicator d-none" id="typingIndicator">
+        <div class="ai-avatar-xs"><i class="bi bi-robot"></i></div>
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <small class="text-muted ms-2">{{ agent_name }} is thinking...</small>
+      </div>
+
+      <!-- Input area -->
+      <div class="chat-input-area" style="padding-right: 3.5rem;">
+        <form id="chatForm" class="chat-input-form">
+          <div class="input-group">
+            <textarea id="chatInput"
+                      class="form-control chat-textarea"
+                      placeholder="Type your question and press Enter to send..."
+                      rows="1"
+                      maxlength="2000"></textarea>
+            <button type="button" class="btn btn-success chat-send-btn" id="sendBtn"
+                    onclick="document.getElementById('chatForm').dispatchEvent(new Event('submit'))">
+              <i class="bi bi-send-fill"></i><span class="ms-1 d-none d-sm-inline">Send</span>
+            </button>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-1 px-1">
+            <small class="text-muted">
+              <i class="bi bi-shield-check me-1"></i>Powered by IBM Granite · watsonx.ai
+              <span class="ms-2 text-success fw-500"><i class="bi bi-keyboard me-1"></i>Press Enter to send</span>
+            </small>
+            <small class="text-muted" id="charCount">0 / 2000</small>
+          </div>
+        </form>
+      </div>
+
+    </div><!-- end CHAT MAIN -->
+  </div><!-- end row -->
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Pest & Disease{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-4">
+    <h2><i class="bi bi-bug me-2 text-danger"></i>Pest & Disease Diagnosis</h2>
+    <p class="text-muted mb-0">Describe your symptoms and get IPM-based treatment plans from AI</p>
+  </div>
+
+  <div class="row g-4">
+    <!-- FORM -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-stethoscope me-2"></i>Describe Your Problem</h6>
+        </div>
+        <div class="card-body">
+          <form id="pestForm">
+            <div class="mb-3">
+              <label class="form-label fw-500">Crop <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="pestCrop" required
+                     placeholder="e.g. Wheat, Rice, Cotton, Tomato...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Symptoms Observed <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="pestSymptoms" rows="4" required
+                        placeholder="Describe what you see: yellowing, holes in leaves, wilting, white powder, sticky substance, insect visible, galls, streaks..."></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Affected Plant Part</label>
+              <div class="d-flex flex-wrap gap-2" id="affectedParts">
+                {% for part in ["Leaves","Stem","Roots","Fruit/Grain","Flowers","Whole Plant"] %}
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="affectedPart"
+                         id="part_{{ loop.index }}" value="{{ part }}">
+                  <label class="form-check-label" for="part_{{ loop.index }}">{{ part }}</label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Crop Growth Stage</label>
+              <select class="form-select" id="pestStage">
+                <option value="">Select stage...</option>
+                <option>Germination / Seedling</option>
+                <option>Vegetative</option>
+                <option>Flowering</option>
+                <option>Grain Filling / Fruiting</option>
+                <option>Maturity / Near Harvest</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">State</label>
+              <select class="form-select" id="pestState">
+                <option value="">Select state...</option>
+                {% for st in ["Andhra Pradesh","Assam","Bihar","Chhattisgarh","Gujarat",
+                              "Haryana","Karnataka","Kerala","Madhya Pradesh","Maharashtra",
+                              "Odisha","Punjab","Rajasthan","Tamil Nadu","Telangana",
+                              "Uttar Pradesh","West Bengal"] %}
+                <option>{{ st }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-danger w-100 rounded-pill py-2">
+              <i class="bi bi-cpu me-2"></i>Diagnose with AI
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-clipboard2-pulse me-2 text-danger"></i>AI Diagnosis & Treatment</h6>
+        </div>
+        <div class="card-body" id="pestResultBody">
+          <div class="empty-state text-center py-5" id="pestEmptyState">
+            <i class="bi bi-bug fs-1 text-danger opacity-25 mb-3 d-block"></i>
+            <h5 class="text-muted">Describe symptoms to get your diagnosis</h5>
+            <p class="text-muted small">IBM Granite identifies pests/diseases and recommends IPM-based treatment with safe chemical options.</p>
+          </div>
+          <div class="text-center py-5 d-none" id="pestLoadingState">
+            <div class="ai-spinner mb-3"></div>
+            <p class="text-muted">AI is diagnosing the problem...</p>
+          </div>
+          <div class="d-none rendered-md" id="pestResult"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- COMMON PESTS REFERENCE -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-book me-2 text-danger"></i>Common Pest & Disease Reference</h6>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-danger">
+                <tr>
+                  <th>Problem</th>
+                  <th>Type</th>
+                  <th>Crop Affected</th>
+                  <th>Key Symptom</th>
+                  <th>Quick Fix</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% set pests = [
+                  ("Aphids","Pest","Mustard, Wheat, Vegetables","Clusters of tiny insects, curling leaves","Imidacloprid 17.8 SL @ 0.3 ml/L"),
+                  ("Fall Armyworm","Pest","Maize","Leaf scraping, pinhole damage, frass in whorl","Emamectin Benzoate 5% SG @ 0.4 g/L"),
+                  ("Brown Plant Hopper","Pest","Rice","Hopperburn (yellowing), sticky honey dew","Buprofezin 25 SC @ 1 ml/L"),
+                  ("White Fly","Pest","Cotton, Tomato, Chilli","Yellow stippling, sooty mould","Spiromesifen 22.9 SC @ 0.5 ml/L"),
+                  ("Blast (Fungal)","Disease","Rice","Grey oval lesions with brown border","Tricyclazole 75 WP @ 0.6 g/L"),
+                  ("Yellow Rust","Disease","Wheat","Yellow powdery pustules on leaves","Propiconazole 25 EC @ 1 ml/L"),
+                  ("Late Blight","Disease","Potato, Tomato","Dark water-soaked lesions, white mould","Mancozeb 75 WP @ 2.5 g/L"),
+                  ("Powdery Mildew","Disease","Cucurbits, Grapes","White powdery coating on leaves","Sulphur 80 WP @ 3 g/L or wettable sulphur"),
+                  ("Root Knot Nematode","Pest","Vegetables, Groundnut","Galls on roots, stunted plant","Carbofuran 3G @ 1 kg/acre (soil application)"),
+                  ("Bollworm","Pest","Cotton","Shot holes in bolls, pinkish larva inside","Bt (Bacillus thuringiensis) or Chlorpyrifos 20 EC @ 2 ml/L"),
+                ] %}
+                {% for name, type_, crop, symptom, fix in pests %}
+                <tr>
+                  <td class="fw-500">{{ name }}</td>
+                  <td>
+                    {% if type_ == 'Pest' %}
+                      <span class="badge bg-danger-subtle text-danger">Pest</span>
+                    {% else %}
+                      <span class="badge bg-warning-subtle text-warning">Disease</span>
+                    {% endif %}
+                  </td>
+                  <td><small>{{ crop }}</small></td>
+                  <td><small class="text-muted">{{ symptom }}</small></td>
+                  <td><small class="text-success">{{ fix }}</small></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.getElementById('pestForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    document.getElementById('pestEmptyState').classList.add('d-none');
+    document.getElementById('pestLoadingState').classList.remove('d-none');
+    document.getElementById('pestResult').classList.add('d-none');
+
+    const affectedPart = document.querySelector('input[name="affectedPart"]:checked');
+    const payload = {
+      crop:          document.getElementById('pestCrop').value,
+      symptoms:      document.getElementById('pestSymptoms').value,
+      affected_part: affectedPart ? affectedPart.value : '',
+      state:         document.getElementById('pestState').value,
+    };
+    try {
+      const res  = await fetch('/api/pest-diagnose', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById('pestLoadingState').classList.add('d-none');
+      document.getElementById('pestResult').classList.remove('d-none');
+      document.getElementById('pestResult').innerHTML = marked.parse(data.diagnosis || data.error || 'No response.');
+    } catch(err) {
+      document.getElementById('pestLoadingState').classList.add('d-none');
+      document.getElementById('pestResult').classList.remove('d-none');
+      document.getElementById('pestResult').innerHTML = '<p class="text-danger">Error: ' + err.message + '</p>';
+    }
+  });
+</script>
+{% endblock %}

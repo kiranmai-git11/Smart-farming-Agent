@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+
+<!-- ───── HERO ───── -->
+<section class="hero-section">
+  <div class="hero-bg-pattern"></div>
+  <div class="container py-5">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="hero-badge mb-3 animate-fade-up">
+          <i class="bi bi-cpu me-2"></i>Powered by IBM Granite · watsonx.ai
+        </div>
+        <h1 class="hero-title animate-fade-up" style="animation-delay:.1s">
+          Smart Farming,<br>
+          <span class="text-gradient">AI-Powered</span> Advice
+        </h1>
+        <p class="hero-subtitle animate-fade-up" style="animation-delay:.2s">
+          Kiranmai Kandhari is your 24/7 AI agricultural advisor — giving personalised
+          crop, soil, pest, and market guidance to Indian farmers in their own language.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mt-4 animate-fade-up" style="animation-delay:.3s">
+          <a href="/chat" class="btn btn-success btn-lg rounded-pill px-4">
+            <i class="bi bi-chat-dots me-2"></i>Ask AI Now
+          </a>
+          <a href="/dashboard" class="btn btn-outline-success btn-lg rounded-pill px-4">
+            <i class="bi bi-grid me-2"></i>Open Dashboard
+          </a>
+        </div>
+        <div class="hero-stats mt-5 animate-fade-up" style="animation-delay:.4s">
+          <div class="hero-stat">
+            <strong>10+</strong>
+            <small>Languages</small>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat">
+            <strong>8</strong>
+            <small>Farming Modules</small>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat">
+            <strong>24/7</strong>
+            <small>AI Advisor</small>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat">
+            <strong>Free</strong>
+            <small>Govt. Schemes</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <!-- Live weather card -->
+        <div class="hero-card animate-float">
+          <div class="hero-card-header">
+            <span>
+              <i class="bi bi-cloud-sun me-2 text-warning"></i>
+              Live Weather — {{ weather.city }}
+            </span>
+            {% if weather.demo %}
+              <span class="badge bg-warning-subtle text-warning">Demo</span>
+            {% endif %}
+          </div>
+          <div class="hero-card-body">
+            <div class="d-flex align-items-center gap-4 mb-3">
+              <div class="weather-temp">{{ weather.temp }}°C</div>
+              <div>
+                <div class="fw-600">{{ weather.description }}</div>
+                <small class="text-muted">
+                  <i class="bi bi-droplet me-1"></i>{{ weather.humidity }}% humidity
+                </small>
+              </div>
+            </div>
+            {% for tip in weather.advisory %}
+            <div class="weather-tip">
+              <i class="bi bi-info-circle-fill text-success me-2"></i>{{ tip }}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───── FEATURE MODULES ───── -->
+<section class="py-5 bg-light-subtle">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <h2>Everything a Farmer Needs</h2>
+      <p class="text-muted">8 AI-powered modules covering every aspect of modern farming</p>
+    </div>
+    <div class="row g-4">
+      {% set modules = [
+        ("crop",         "bi-flower2",     "success", "Crop Recommendations",
+         "Get personalised crop suggestions based on soil, season, and location."),
+        ("soil",         "bi-layers",      "warning", "Soil & Fertilizer",
+         "Soil test interpretation, NPK schedules, and organic alternatives."),
+        ("pest",         "bi-bug",         "danger",  "Pest & Disease Diagnosis",
+         "Identify pests and diseases from symptoms and get IPM treatment plans."),
+        ("weather_page", "bi-cloud-sun",   "info",    "Weather Advisory",
+         "Real-time weather data translated into actionable farming guidance."),
+        ("market",       "bi-graph-up",    "primary", "Market Prices",
+         "Live mandi prices, MSP updates, and selling strategy tips."),
+        ("schemes",      "bi-award",       "secondary","Govt. Schemes",
+         "PM-KISAN, PMFBY, KCC and more — eligibility and how to apply."),
+        ("chat",         "bi-chat-dots",   "success", "AI Chat (Hindi/English)",
+         "Ask anything in your language and get instant AI-powered answers."),
+        ("dashboard",    "bi-grid",        "primary", "Farmer Dashboard",
+         "All modules in one place — your personalised farming command centre."),
+      ] %}
+      {% for endpoint, icon, color, name, desc in modules %}
+      <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for(endpoint) }}" class="text-decoration-none">
+          <div class="feature-card h-100">
+            <div class="feature-card-icon bg-{{ color }}-subtle text-{{ color }}">
+              <i class="bi {{ icon }} fs-4"></i>
+            </div>
+            <h6 class="mt-3 mb-2">{{ name }}</h6>
+            <p class="small text-muted mb-0">{{ desc }}</p>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ───── MARKET PRICES TICKER ───── -->
+<section class="py-4 bg-success text-white market-ticker-section">
+  <div class="container-fluid">
+    <div class="d-flex align-items-center gap-3">
+      <span class="ticker-label">
+        <i class="bi bi-graph-up me-1"></i>Mandi Prices
+      </span>
+      <div class="ticker-wrapper flex-grow-1 overflow-hidden">
+        <div class="ticker-track d-flex gap-4" id="priceTicker">
+          {% for p in prices %}
+          <span class="ticker-item">
+            {{ p.crop }}
+            <strong>₹{{ p.price }}</strong>/qtl
+            <span class="ticker-trend">{{ p.trend }}</span>
+          </span>
+          {% endfor %}
+          <!-- duplicate for seamless loop -->
+          {% for p in prices %}
+          <span class="ticker-item">
+            {{ p.crop }}
+            <strong>₹{{ p.price }}</strong>/qtl
+            <span class="ticker-trend">{{ p.trend }}</span>
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───── HOW IT WORKS ───── -->
+<section class="py-5">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <h2>How Kiranmai Kandhari Works</h2>
+      <p class="text-muted">Three simple steps to smarter farming</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-4 text-center">
+        <div class="step-circle mb-3">1</div>
+        <h5>Ask Your Question</h5>
+        <p class="text-muted small">
+          Type in English, Hindi, or any regional language. Describe your
+          crop problem, soil condition, or farming challenge.
+        </p>
+      </div>
+      <div class="col-md-4 text-center">
+        <div class="step-circle mb-3">2</div>
+        <h5>AI Analyses Your Context</h5>
+        <p class="text-muted small">
+          IBM Granite AI — trained on agricultural data — combines your
+          location, season, and crop details to personalise the answer.
+        </p>
+      </div>
+      <div class="col-md-4 text-center">
+        <div class="step-circle mb-3">3</div>
+        <h5>Get Actionable Advice</h5>
+        <p class="text-muted small">
+          Receive step-by-step guidance with dosages, schedules, safety
+          precautions, and links to government schemes.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───── LANGUAGE SUPPORT BANNER ───── -->
+<section class="py-4 language-banner">
+  <div class="container text-center">
+    <h5 class="mb-3 fw-600">
+      <i class="bi bi-translate me-2"></i>Speaks Your Language
+    </h5>
+    <div class="d-flex flex-wrap justify-content-center gap-3">
+      {% for lang in ["English","हिन्दी","मराठी","ਪੰਜਾਬੀ","தமிழ்","తెలుగు","ಕನ್ನಡ","বাংলা","ગુજરાતી","മലയാളം"] %}
+      <span class="lang-badge">{{ lang }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ───── CTA ───── -->
+<section class="py-5 cta-section">
+  <div class="container text-center">
+    <h2 class="mb-3">Ready to Farm Smarter?</h2>
+    <p class="text-muted mb-4">
+      Join thousands of farmers getting AI-powered advice from Kiranmai Kandhari every day.
+    </p>
+    <a href="/chat" class="btn btn-success btn-lg rounded-pill px-5 py-3">
+      <i class="bi bi-chat-dots me-2"></i>Start Chatting — It's Free
+    </a>
+  </div>
+</section>
+
+{% endblock %}

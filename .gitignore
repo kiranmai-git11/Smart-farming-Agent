@@ -1,0 +1,39 @@
+# -- Python virtual environment --
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+
+# -- Environment / secrets --
+.env
+*.env.local
+
+# -- IDE --
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# -- OS --
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# -- Logs --
+*.log
+logs/
+
+# -- Flask / Gunicorn --
+instance/
+.flask_session/
+
+# -- Test / Coverage --
+.pytest_cache/
+htmlcov/
+.coverage

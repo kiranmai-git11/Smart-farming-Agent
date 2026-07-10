@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Market Prices{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-4 d-flex justify-content-between align-items-center">
+    <div>
+      <h2><i class="bi bi-graph-up me-2 text-primary"></i>Mandi Price Dashboard</h2>
+      <p class="text-muted mb-0">Today's crop prices from major mandis across India</p>
+    </div>
+    <div class="badge bg-warning-subtle text-warning">
+      <i class="bi bi-exclamation-triangle me-1"></i>Simulated data · Add live API for real prices
+    </div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+      <form method="GET" action="/market" class="row g-3 align-items-end">
+        <div class="col-sm-8 col-md-6 col-lg-4">
+          <label class="form-label small fw-500 mb-1">Filter by Crop</label>
+          <select class="form-select" name="crop">
+            <option value="">All Crops</option>
+            {% for c in all_crops %}
+            <option value="{{ c }}" {% if selected_crop == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-primary rounded-pill px-4">
+            <i class="bi bi-filter me-1"></i>Filter
+          </button>
+          <a href="/market" class="btn btn-outline-secondary rounded-pill px-4 ms-2">Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="row g-3 mb-4">
+    {% set above = prices | selectattr("above_msp","equalto",true)  | list | length %}
+    {% set below = prices | selectattr("above_msp","equalto",false) | list | length %}
+    {% set no_msp= prices | selectattr("above_msp","equalto",none)  | list | length %}
+
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-card-green text-center">
+        <div class="stat-value">{{ prices | length }}</div>
+        <div class="stat-label">Crops Listed</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-card-green text-center">
+        <div class="stat-value text-success">{{ above }}</div>
+        <div class="stat-label">Above MSP</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-card-blue text-center">
+        <div class="stat-value text-danger">{{ below }}</div>
+        <div class="stat-label">Below MSP</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-card-amber text-center">
+        <div class="stat-value text-warning">
+          {% if prices %}
+            ₹{{ (prices | sum(attribute='price') // prices|length) }}
+          {% else %}—{% endif %}
+        </div>
+        <div class="stat-label">Avg Price/qtl</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRICE TABLE -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h6 class="mb-0">
+        <i class="bi bi-table me-2 text-primary"></i>
+        {{ prices | length }} Records
+        {% if selected_crop %} — {{ selected_crop }}{% endif %}
+      </h6>
+      <small class="text-muted">Prices in ₹/quintal</small>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" id="marketTable">
+          <thead class="table-dark">
+            <tr>
+              <th>#</th>
+              <th>Crop</th>
+              <th>Mandi</th>
+              <th>State</th>
+              <th>Price (₹/qtl)</th>
+              <th>MSP (₹/qtl)</th>
+              <th>vs MSP</th>
+              <th>Trend</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in prices %}
+            <tr>
+              <td class="text-muted small">{{ loop.index }}</td>
+              <td><span class="fw-600">{{ p.crop }}</span></td>
+              <td>{{ p.mandi }}</td>
+              <td><small class="badge bg-light text-dark border">{{ p.state }}</small></td>
+              <td>
+                <strong class="{% if p.above_msp == true %}text-success{% elif p.above_msp == false %}text-danger{% endif %}">
+                  ₹{{ p.price }}
+                </strong>
+              </td>
+              <td>
+                {% if p.msp %}
+                  <span class="text-muted">₹{{ p.msp }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if p.above_msp == true %}
+                  <span class="badge bg-success-subtle text-success">
+                    <i class="bi bi-arrow-up me-1"></i>Above MSP
+                  </span>
+                {% elif p.above_msp == false %}
+                  <span class="badge bg-danger-subtle text-danger">
+                    <i class="bi bi-arrow-down me-1"></i>Below MSP
+                  </span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary">No MSP</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if '↑' in p.trend %}
+                  <span class="text-success fw-500">{{ p.trend }}</span>
+                {% elif '↓' in p.trend %}
+                  <span class="text-danger fw-500">{{ p.trend }}</span>
+                {% else %}
+                  <span class="text-muted">{{ p.trend }}</span>
+                {% endif %}
+              </td>
+              <td><small class="text-muted">{{ p.date }}</small></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MSP REFERENCE TABLE -->
+  <div class="card border-0 shadow-sm mt-4">
+    <div class="card-header">
+      <h6 class="mb-0"><i class="bi bi-info-circle me-2 text-success"></i>MSP 2024–25 Reference (₹/quintal)</h6>
+    </div>
+    <div class="card-body">
+      <p class="small text-muted mb-3">
+        Minimum Support Price announced by Cabinet Committee on Economic Affairs (CCEA) for 2024–25 season.
+        Source: <a href="https://agricoop.nic.in" target="_blank" class="text-success">Ministry of Agriculture, GOI</a>
+      </p>
+      <div class="row g-2">
+        {% set msp_data = [
+          ("Paddy (Common)","₹2,300"),("Paddy (Grade A)","₹2,320"),("Wheat","₹2,275"),
+          ("Maize","₹2,225"),("Bajra","₹2,625"),("Jowar (Hybrid)","₹3,371"),
+          ("Arhar (Tur)","₹7,550"),("Moong","₹8,682"),("Urad","₹7,400"),
+          ("Groundnut","₹6,783"),("Soybean","₹4,892"),("Mustard","₹5,950"),
+          ("Cotton (Medium)","₹7,121"),("Cotton (Long)","₹7,521"),("Gram","₹5,440"),
+        ] %}
+        {% for crop, msp_val in msp_data %}
+        <div class="col-6 col-sm-4 col-lg-3 col-xl-2">
+          <div class="msp-mini-card">
+            <div class="msp-crop">{{ crop }}</div>
+            <div class="msp-value text-success fw-600">{{ msp_val }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

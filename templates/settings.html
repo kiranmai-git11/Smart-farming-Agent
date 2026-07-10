@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-4">
+    <h2><i class="bi bi-gear me-2 text-secondary"></i>Agent Settings & Configuration</h2>
+    <p class="text-muted mb-0">View and understand your AI agent configuration</p>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- STATUS PANEL -->
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-activity me-2 text-success"></i>System Status</h6>
+        </div>
+        <div class="card-body">
+          <ul class="list-unstyled status-list">
+            <li class="d-flex justify-content-between align-items-center py-2 border-bottom">
+              <span><i class="bi bi-cpu me-2 text-success"></i>IBM Granite Model</span>
+              <span class="badge bg-success-subtle text-success">Active</span>
+            </li>
+            <li class="d-flex justify-content-between align-items-center py-2 border-bottom">
+              <span><i class="bi bi-cloud me-2 text-primary"></i>watsonx.ai Connection</span>
+              {% if api_key_configured and project_configured %}
+              <span class="badge bg-success-subtle text-success">Connected</span>
+              {% else %}
+              <span class="badge bg-warning-subtle text-warning">Demo Mode</span>
+              {% endif %}
+            </li>
+            <li class="d-flex justify-content-between align-items-center py-2 border-bottom">
+              <span><i class="bi bi-key me-2 text-warning"></i>API Key</span>
+              {% if api_key_configured %}
+              <span class="badge bg-success-subtle text-success">Configured</span>
+              {% else %}
+              <span class="badge bg-danger-subtle text-danger">Not Set</span>
+              {% endif %}
+            </li>
+            <li class="d-flex justify-content-between align-items-center py-2 border-bottom">
+              <span><i class="bi bi-folder me-2 text-info"></i>Project ID</span>
+              {% if project_configured %}
+              <span class="badge bg-success-subtle text-success">Configured</span>
+              {% else %}
+              <span class="badge bg-danger-subtle text-danger">Not Set</span>
+              {% endif %}
+            </li>
+            <li class="d-flex justify-content-between align-items-center py-2">
+              <span><i class="bi bi-globe me-2 text-secondary"></i>watsonx URL</span>
+              <small class="text-muted">{{ watsonx_url[:30] }}...</small>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Model info -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-robot me-2"></i>Model Configuration</h6>
+        </div>
+        <div class="card-body">
+          <div class="mb-2">
+            <small class="text-muted d-block">Model ID</small>
+            <code class="small">{{ model_id }}</code>
+          </div>
+          <div class="mb-2">
+            <small class="text-muted d-block">Agent Name</small>
+            <strong>{{ agent_name }}</strong>
+          </div>
+          <div class="mb-2">
+            <small class="text-muted d-block">Supported Languages</small>
+            <div class="d-flex flex-wrap gap-1 mt-1">
+              {% for lang in agent_info.languages[:5] %}
+              <span class="badge bg-success-subtle text-success">{{ lang.split('(')[0].strip() }}</span>
+              {% endfor %}
+              {% if agent_info.languages|length > 5 %}
+              <span class="badge bg-secondary-subtle text-secondary">+{{ agent_info.languages|length - 5 }} more</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOMIZATION GUIDE -->
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header">
+          <h6 class="mb-0">
+            <i class="bi bi-code-slash me-2 text-primary"></i>
+            How to Customise the Agent
+          </h6>
+        </div>
+        <div class="card-body">
+          <p>
+            All agent behaviour is controlled by
+            <code>modules/agent_instructions.py</code>.
+            Edit that file to change any of the 9 instruction sections below
+            <strong>without touching <code>app.py</code></strong>.
+          </p>
+          <div class="row g-3">
+            {% set sections = [
+              ("1","bi-person-badge","Identity & Persona","Change the agent name, background story and role.","AGENT_NAME, AGENT_PERSONA"),
+              ("2","bi-chat-heart","Communication Style","Tone, verbosity, empathy level, answer structure.","COMMUNICATION_STYLE"),
+              ("3","bi-translate","Supported Languages","Add or remove languages the agent responds in.","SUPPORTED_LANGUAGES, LANGUAGE_INSTRUCTION"),
+              ("4","bi-book","Farming Expertise","Enable/disable domains like market, schemes, weather.","EXPERTISE_DOMAINS"),
+              ("5","bi-geo-alt","Regional Knowledge","Add new states/regions with local crop info.","REGIONAL_KNOWLEDGE"),
+              ("6","bi-shield-exclamation","Safety Guidelines","Pesticide safety rules, financial disclaimers.","SAFETY_GUIDELINES"),
+              ("7","bi-layout-text-sidebar","Response Format","Markdown templates for each advice type.","RESPONSE_FORMAT"),
+              ("8","bi-question-circle","Fallback Handling","What the agent says when uncertain.","FALLBACK_INSTRUCTIONS"),
+              ("9","bi-lightning","Quick Topics","Keyword-triggered canned responses (saves tokens).","QUICK_TOPICS dict"),
+            ] %}
+            {% for num, icon, title, desc, var in sections %}
+            <div class="col-sm-6">
+              <div class="setting-section-card">
+                <div class="d-flex align-items-start gap-2">
+                  <span class="setting-num">{{ num }}</span>
+                  <div>
+                    <div class="d-flex align-items-center gap-2">
+                      <i class="bi {{ icon }} text-success"></i>
+                      <strong class="small">{{ title }}</strong>
+                    </div>
+                    <p class="small text-muted mb-1">{{ desc }}</p>
+                    <code class="small text-primary">{{ var }}</code>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Expertise domains -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-list-check me-2 text-success"></i>Active Expertise Domains</h6>
+        </div>
+        <div class="card-body">
+          <div class="d-flex flex-wrap gap-2">
+            {% for domain in agent_info.domains %}
+            <span class="badge bg-success-subtle text-success px-3 py-2">
+              <i class="bi bi-check-circle me-1"></i>{{ domain }}
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Setup guide -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-play-circle me-2 text-warning"></i>Quick Setup Guide</h6>
+        </div>
+        <div class="card-body">
+          <ol class="setup-steps">
+            <li>
+              <strong>Get IBM Cloud Account:</strong>
+              Visit <a href="https://cloud.ibm.com" target="_blank">cloud.ibm.com</a> and sign up for free.
+            </li>
+            <li>
+              <strong>Create watsonx.ai instance:</strong>
+              Go to IBM Catalog → AI/ML → watsonx.ai Studio → Create.
+            </li>
+            <li>
+              <strong>Create a Project:</strong>
+              Open watsonx.ai → Create Project → Note the <strong>Project ID</strong>.
+            </li>
+            <li>
+              <strong>Get API Key:</strong>
+              IBM Cloud → Manage → Access (IAM) → API Keys → Create → Copy key.
+            </li>
+            <li>
+              <strong>Configure .env:</strong>
+              Copy <code>.env.example</code> → <code>.env</code> and fill in
+              <code>IBM_API_KEY</code> and <code>IBM_PROJECT_ID</code>.
+            </li>
+            <li>
+              <strong>Install & Run:</strong>
+              <pre class="setup-code">pip install -r requirements.txt
+python app.py</pre>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

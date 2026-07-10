@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kiranmai Kandhari — AI-Powered Smart Farming Advisor">
+  <title>{% block title %}Kiranmai Kandhari{% endblock %} | Kiranmai Kandhari</title>
+
+  <!-- Bootstrap 5.3 (local) -->
+  <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+  <!-- Bootstrap Icons (local) -->
+  <link href="{{ url_for('static', filename='css/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- ═══════════════════════ NAVBAR ═══════════════════════ -->
+<nav class="navbar navbar-expand-lg navbar-main sticky-top">
+  <div class="container-fluid px-3 px-lg-4">
+
+    <!-- Brand -->
+    <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+      <div class="brand-icon">
+        <i class="bi bi-leaf-fill"></i>
+      </div>
+      <div>
+        <span class="brand-name">Kiranmai Kandhari</span>
+        <small class="d-block brand-tagline">IBM watsonx.ai</small>
+      </div>
+    </a>
+
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse"
+            data-bs-target="#mainNav" aria-label="Toggle navigation">
+      <i class="bi bi-list fs-4"></i>
+    </button>
+
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav mx-auto gap-1">
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"
+             href="{{ url_for('index') }}">
+            <i class="bi bi-house me-1"></i>Home
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+             href="{{ url_for('dashboard') }}">
+            <i class="bi bi-grid me-1"></i>Dashboard
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'chat' %}active{% endif %}"
+             href="{{ url_for('chat') }}">
+            <i class="bi bi-chat-dots me-1"></i>AI Chat
+          </a>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-grid-3x3-gap me-1"></i>Tools
+          </a>
+          <ul class="dropdown-menu dropdown-menu-main">
+            <li>
+              <a class="dropdown-item" href="{{ url_for('crop') }}">
+                <i class="bi bi-flower2 text-success me-2"></i>Crop Recommendations
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('soil') }}">
+                <i class="bi bi-layers text-warning me-2"></i>Soil & Fertilizer
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('pest') }}">
+                <i class="bi bi-bug text-danger me-2"></i>Pest & Disease
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('weather_page') }}">
+                <i class="bi bi-cloud-sun text-info me-2"></i>Weather Advisory
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('market') }}">
+                <i class="bi bi-graph-up text-primary me-2"></i>Market Prices
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('schemes') }}">
+                <i class="bi bi-award text-secondary me-2"></i>Govt. Schemes
+              </a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+
+      <!-- Right side controls -->
+      <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+        <!-- Dark mode toggle -->
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                id="darkModeToggle" title="Toggle dark mode">
+          <i class="bi bi-moon-fill" id="darkModeIcon"></i>
+        </button>
+        <!-- Settings -->
+        <a href="{{ url_for('settings') }}"
+           class="btn btn-sm btn-outline-success rounded-pill px-3
+                  {% if request.endpoint == 'settings' %}active{% endif %}">
+          <i class="bi bi-gear me-1"></i>Settings
+        </a>
+        <!-- Chat CTA -->
+        <a href="{{ url_for('chat') }}"
+           class="btn btn-sm btn-success rounded-pill px-3">
+          <i class="bi bi-chat-dots me-1"></i>Ask AI
+        </a>
+      </div>
+    </div>
+  </div>
+</nav>
+<!-- end NAVBAR -->
+
+<!-- ═══════════════════════ MAIN CONTENT ═══════════════════════ -->
+<main class="main-content">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container-fluid px-4 pt-3">
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+<!-- end MAIN CONTENT -->
+
+<!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+<footer class="site-footer mt-auto">
+  <div class="container-fluid px-4 py-4">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <div class="brand-icon brand-icon-sm">
+            <i class="bi bi-leaf-fill"></i>
+          </div>
+          <span class="fw-600 fs-5">{{ agent_name }}</span>
+        </div>
+        <p class="text-muted small mb-0">
+          AI-powered farming advisor built with IBM watsonx.ai and IBM Granite.
+          Helping Indian farmers make smarter, science-backed decisions.
+        </p>
+      </div>
+      <div class="col-lg-2 col-6">
+        <h6 class="footer-heading">Tools</h6>
+        <ul class="list-unstyled footer-links">
+          <li><a href="{{ url_for('crop') }}">Crop Advisor</a></li>
+          <li><a href="{{ url_for('soil') }}">Soil & Fertilizer</a></li>
+          <li><a href="{{ url_for('pest') }}">Pest & Disease</a></li>
+          <li><a href="{{ url_for('weather_page') }}">Weather</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-2 col-6">
+        <h6 class="footer-heading">Info</h6>
+        <ul class="list-unstyled footer-links">
+          <li><a href="{{ url_for('market') }}">Market Prices</a></li>
+          <li><a href="{{ url_for('schemes') }}">Govt. Schemes</a></li>
+          <li><a href="{{ url_for('settings') }}">Settings</a></li>
+          <li><a href="{{ url_for('chat') }}">AI Chat</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4">
+        <h6 class="footer-heading">Helpline</h6>
+        <p class="small text-muted mb-1">
+          <i class="bi bi-telephone me-1"></i>Kisan Call Centre: <strong>1800-180-1551</strong>
+        </p>
+        <p class="small text-muted mb-1">
+          <i class="bi bi-globe me-1"></i>
+          <a href="https://farmer.gov.in" target="_blank" class="footer-ext-link">farmer.gov.in</a>
+        </p>
+        <p class="small text-muted mb-0">
+          <i class="bi bi-shield-check me-1"></i>
+          Powered by IBM Granite AI · watsonx.ai
+        </p>
+      </div>
+    </div>
+    <hr class="mt-4 mb-3">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+      <p class="small text-muted mb-0">
+        © {{ year }} {{ agent_name }} · Built with IBM watsonx.ai · For educational use.
+        Verify critical advice with your local KVK.
+      </p>
+      <div class="d-flex gap-3">
+        <span class="badge bg-success-subtle text-success">
+          <i class="bi bi-cpu me-1"></i>IBM Granite
+        </span>
+        <span class="badge bg-primary-subtle text-primary">
+          <i class="bi bi-cloud me-1"></i>watsonx.ai
+        </span>
+      </div>
+    </div>
+  </div>
+</footer>
+<!-- end FOOTER -->
+
+<!-- Bootstrap 5 JS (local) -->
+<script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+<!-- Marked.js (local) -->
+<script src="{{ url_for('static', filename='js/marked.min.js') }}"></script>
+<!-- Custom JS -->
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

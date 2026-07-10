@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Soil & Fertilizer{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-4">
+    <h2><i class="bi bi-layers me-2 text-warning"></i>Soil & Fertilizer Advisor</h2>
+    <p class="text-muted mb-0">Get personalised fertilizer schedules and soil management plans</p>
+  </div>
+
+  <div class="row g-4">
+    <!-- FORM -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-sliders me-2"></i>Soil & Crop Details</h6>
+        </div>
+        <div class="card-body">
+          <form id="soilForm">
+            <div class="mb-3">
+              <label class="form-label fw-500">Crop <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="soilCrop" required
+                     placeholder="e.g. Wheat, Rice, Cotton...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Soil Type <span class="text-danger">*</span></label>
+              <select class="form-select" id="soilType" required>
+                <option value="">Select soil type...</option>
+                <option>Alluvial (Domat)</option>
+                <option>Black Cotton (Regur)</option>
+                <option>Red & Yellow</option>
+                <option>Laterite</option>
+                <option>Sandy Loam</option>
+                <option>Clay Loam</option>
+                <option>Sandy</option>
+                <option>Loamy</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Soil pH</label>
+              <div class="d-flex align-items-center gap-3">
+                <input type="range" class="form-range flex-grow-1" id="soilPh"
+                       min="4" max="9" step="0.5" value="6.5"
+                       oninput="document.getElementById('phDisplay').textContent=this.value">
+                <span class="badge bg-success" id="phDisplay">6.5</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <small class="text-muted">Acidic (4)</small>
+                <small class="text-muted">Neutral (7)</small>
+                <small class="text-muted">Alkaline (9)</small>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">State</label>
+              <select class="form-select" id="soilState">
+                <option value="">Select state...</option>
+                {% for st in ["Andhra Pradesh","Assam","Bihar","Chhattisgarh","Gujarat",
+                              "Haryana","Karnataka","Kerala","Madhya Pradesh","Maharashtra",
+                              "Odisha","Punjab","Rajasthan","Tamil Nadu","Telangana",
+                              "Uttar Pradesh","West Bengal"] %}
+                <option>{{ st }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Observed Deficiency Symptoms</label>
+              <textarea class="form-control" id="soilDeficiency" rows="3"
+                        placeholder="e.g. yellowing leaves, stunted growth, pale green colour, purple leaves..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-warning w-100 rounded-pill py-2">
+              <i class="bi bi-cpu me-2"></i>Get Fertilizer Plan
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Quick NPK Reference -->
+      <div class="card border-0 shadow-sm mt-4">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-info-circle me-2 text-info"></i>Quick NPK Reference</h6>
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Crop</th><th>N (kg/ha)</th><th>P (kg/ha)</th><th>K (kg/ha)</th></tr></thead>
+            <tbody>
+              <tr><td>Wheat</td><td>120</td><td>60</td><td>40</td></tr>
+              <tr><td>Rice (Paddy)</td><td>100</td><td>50</td><td>50</td></tr>
+              <tr><td>Maize</td><td>150</td><td>75</td><td>75</td></tr>
+              <tr><td>Cotton</td><td>120</td><td>60</td><td>60</td></tr>
+              <tr><td>Soybean</td><td>20</td><td>80</td><td>40</td></tr>
+              <tr><td>Groundnut</td><td>25</td><td>50</td><td>75</td></tr>
+              <tr><td>Mustard</td><td>80</td><td>40</td><td>40</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-list-check me-2 text-warning"></i>Fertilizer & Soil Management Plan</h6>
+        </div>
+        <div class="card-body" id="soilResultBody">
+          <div class="empty-state text-center py-5" id="soilEmptyState">
+            <i class="bi bi-layers fs-1 text-warning opacity-25 mb-3 d-block"></i>
+            <h5 class="text-muted">Enter crop and soil details to get your plan</h5>
+            <p class="text-muted small">IBM Granite will generate a complete fertilizer schedule with organic options.</p>
+          </div>
+          <div class="text-center py-5 d-none" id="soilLoadingState">
+            <div class="ai-spinner mb-3"></div>
+            <p class="text-muted">Generating your soil management plan...</p>
+          </div>
+          <div class="d-none rendered-md" id="soilResult"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SOIL HEALTH GUIDE -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-book me-2 text-success"></i>Soil Health Quick Guide</h6>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            {% set soil_tips = [
+              ("bi-droplet","warning","pH Management","Add agricultural lime to raise pH; sulfur or organic matter to lower it. Target 6.0–7.5 for most crops."),
+              ("bi-recycle","success","Organic Matter","Add FYM (Farm Yard Manure) @ 10–15 tonnes/ha once in 3 years. Green manuring with Dhaincha or Sunhemp."),
+              ("bi-capsule","info","Micronutrients","Zinc deficiency is widespread — apply ZnSO₄ @ 25 kg/ha. Iron deficiency on alkaline soils — chelated iron spray."),
+              ("bi-water","primary","Soil Moisture","Use mulching (paddy straw, plastic) to retain moisture. Raised bed farming reduces waterlogging."),
+              ("bi-bug","danger","Soil Biota","Avoid excessive chemical use. Add Trichoderma + PSB (Phosphate Solubilising Bacteria) for healthy soil biology."),
+              ("bi-graph-up","secondary","Soil Testing","Get soil tested every 2 years through government soil health card scheme — it's FREE."),
+            ] %}
+            {% for icon, color, title, tip in soil_tips %}
+            <div class="col-sm-6 col-lg-4">
+              <div class="info-card">
+                <i class="bi {{ icon }} text-{{ color }} fs-4 mb-2 d-block"></i>
+                <h6>{{ title }}</h6>
+                <p class="small text-muted mb-0">{{ tip }}</p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.getElementById('soilForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    document.getElementById('soilEmptyState').classList.add('d-none');
+    document.getElementById('soilLoadingState').classList.remove('d-none');
+    document.getElementById('soilResult').classList.add('d-none');
+
+    const payload = {
+      crop:                  document.getElementById('soilCrop').value,
+      soil_type:             document.getElementById('soilType').value,
+      ph:                    document.getElementById('soilPh').value,
+      state:                 document.getElementById('soilState').value,
+      deficiency_symptoms:   document.getElementById('soilDeficiency').value,
+    };
+    try {
+      const res  = await fetch('/api/soil-advice', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById('soilLoadingState').classList.add('d-none');
+      document.getElementById('soilResult').classList.remove('d-none');
+      document.getElementById('soilResult').innerHTML = marked.parse(data.advice || data.error || 'No response.');
+    } catch(err) {
+      document.getElementById('soilLoadingState').classList.add('d-none');
+      document.getElementById('soilResult').classList.remove('d-none');
+      document.getElementById('soilResult').innerHTML = '<p class="text-danger">Error: ' + err.message + '</p>';
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Crop Recommendations{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-4">
+    <h2><i class="bi bi-flower2 me-2 text-success"></i>Crop Recommendations</h2>
+    <p class="text-muted mb-0">Get personalised crop suggestions powered by IBM Granite AI</p>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- ── FORM ── -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-sliders me-2"></i>Enter Your Farm Details</h6>
+        </div>
+        <div class="card-body">
+          <form id="cropForm">
+            <div class="mb-3">
+              <label class="form-label fw-500">State / Region <span class="text-danger">*</span></label>
+              <select class="form-select" id="cropState" required>
+                <option value="">Select state...</option>
+                {% for st in ["Andhra Pradesh","Assam","Bihar","Chhattisgarh","Gujarat",
+                              "Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala",
+                              "Madhya Pradesh","Maharashtra","Odisha","Punjab","Rajasthan",
+                              "Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand",
+                              "West Bengal"] %}
+                <option>{{ st }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Soil Type <span class="text-danger">*</span></label>
+              <select class="form-select" id="cropSoil" required>
+                <option value="">Select soil type...</option>
+                <option>Alluvial (Domat)</option>
+                <option>Black Cotton (Regur)</option>
+                <option>Red & Yellow</option>
+                <option>Laterite</option>
+                <option>Arid / Desert</option>
+                <option>Mountain / Forest</option>
+                <option>Sandy Loam</option>
+                <option>Clay Loam</option>
+                <option>Sandy</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Season <span class="text-danger">*</span></label>
+              <select class="form-select" id="cropSeason" required>
+                <option value="">Select season...</option>
+                <option>Kharif (June–October)</option>
+                <option>Rabi (October–March)</option>
+                <option>Zaid/Summer (March–June)</option>
+                <option>Year-round</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Water Availability</label>
+              <select class="form-select" id="cropWater">
+                <option value="">Select...</option>
+                <option>Rainfed only</option>
+                <option>Limited irrigation (1–2 times)</option>
+                <option>Moderate irrigation</option>
+                <option>Good irrigation (canal/borewell)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Previous Crop</label>
+              <input type="text" class="form-control" id="cropPrevious"
+                     placeholder="e.g. Wheat, Rice, Fallow...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Additional Notes</label>
+              <textarea class="form-control" id="cropNotes" rows="2"
+                        placeholder="Any other details (market access, budget constraints, etc.)"></textarea>
+            </div>
+            <button type="submit" class="btn btn-success w-100 rounded-pill py-2">
+              <i class="bi bi-cpu me-2"></i>Get AI Recommendations
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RESULTS ── -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="bi bi-list-check me-2 text-success"></i>AI Recommendations</h6>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill d-none" id="copyBtn"
+                  onclick="copyResult()">
+            <i class="bi bi-clipboard me-1"></i>Copy
+          </button>
+        </div>
+        <div class="card-body" id="cropResultBody">
+          <!-- Placeholder -->
+          <div class="empty-state text-center py-5" id="cropEmptyState">
+            <i class="bi bi-flower2 fs-1 text-success opacity-25 mb-3 d-block"></i>
+            <h5 class="text-muted">Fill the form and click "Get AI Recommendations"</h5>
+            <p class="text-muted small">
+              IBM Granite will suggest the top 5 crops tailored to your land and conditions.
+            </p>
+          </div>
+          <!-- Loading -->
+          <div class="text-center py-5 d-none" id="cropLoadingState">
+            <div class="ai-spinner mb-3"></div>
+            <p class="text-muted">IBM Granite is analysing your farm conditions...</p>
+          </div>
+          <!-- Result -->
+          <div class="d-none rendered-md" id="cropResult"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end row -->
+
+  <!-- ── SEASONAL CALENDAR ── -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-calendar3 me-2 text-info"></i>Crop Sowing Calendar — India</h6>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-bordered mb-0 calendar-table">
+              <thead class="table-dark">
+                <tr>
+                  <th>Crop</th>
+                  <th>Season</th>
+                  <th>Sowing</th>
+                  <th>Harvest</th>
+                  <th>Key States</th>
+                  <th>Avg Yield</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% set calendar = [
+                  ("Rice","Kharif","June–July","Oct–Nov","WB, UP, Punjab, AP","20–30 qtl/acre"),
+                  ("Wheat","Rabi","Oct–Nov","Mar–Apr","Punjab, Haryana, UP, MP","15–22 qtl/acre"),
+                  ("Maize","Kharif","June–July","Sep–Oct","Karnataka, AP, MP, Bihar","12–18 qtl/acre"),
+                  ("Cotton","Kharif","Apr–June","Oct–Jan","Maharashtra, Gujarat, Telangana","5–10 qtl/acre"),
+                  ("Soybean","Kharif","June–July","Sep–Oct","MP, Maharashtra, Rajasthan","8–14 qtl/acre"),
+                  ("Mustard","Rabi","Oct–Nov","Feb–Mar","Rajasthan, Haryana, UP","6–10 qtl/acre"),
+                  ("Chickpea","Rabi","Oct–Nov","Mar–Apr","MP, Rajasthan, UP, Maharashtra","5–8 qtl/acre"),
+                  ("Groundnut","Kharif","June–July","Oct–Nov","Gujarat, AP, Rajasthan, TN","8–12 qtl/acre"),
+                  ("Onion","Rabi","Oct–Nov","Feb–Apr","Maharashtra, Karnataka, MP","80–120 qtl/acre"),
+                  ("Tomato","Year-round","Varies","Varies","AP, Karnataka, Maharashtra","80–150 qtl/acre"),
+                ] %}
+                {% for crop, season, sow, harvest, states, yield_ in calendar %}
+                <tr>
+                  <td class="fw-500">{{ crop }}</td>
+                  <td><span class="badge bg-success-subtle text-success">{{ season }}</span></td>
+                  <td>{{ sow }}</td>
+                  <td>{{ harvest }}</td>
+                  <td><small class="text-muted">{{ states }}</small></td>
+                  <td><span class="text-success">{{ yield_ }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/modules.js') }}"></script>
+<script>
+  document.getElementById('cropForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    showCropLoading();
+    const payload = {
+      state:              document.getElementById('cropState').value,
+      soil_type:          document.getElementById('cropSoil').value,
+      season:             document.getElementById('cropSeason').value,
+      water_availability: document.getElementById('cropWater').value,
+      previous_crop:      document.getElementById('cropPrevious').value,
+    };
+    try {
+      const res  = await fetch('/api/crop-recommend', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      showCropResult(data.recommendations || data.error || 'No response.');
+    } catch(err) {
+      showCropResult('Error: ' + err.message);
+    }
+  });
+
+  function showCropLoading() {
+    document.getElementById('cropEmptyState').classList.add('d-none');
+    document.getElementById('cropLoadingState').classList.remove('d-none');
+    document.getElementById('cropResult').classList.add('d-none');
+  }
+  function showCropResult(text) {
+    document.getElementById('cropLoadingState').classList.add('d-none');
+    document.getElementById('cropResult').classList.remove('d-none');
+    document.getElementById('copyBtn').classList.remove('d-none');
+    document.getElementById('cropResult').innerHTML = marked.parse(text);
+  }
+  function copyResult() {
+    const text = document.getElementById('cropResult').innerText;
+    navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!'));
+  }
+</script>
+{% endblock %}

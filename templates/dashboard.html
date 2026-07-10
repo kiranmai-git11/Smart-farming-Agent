@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+
+  <!-- Page header -->
+  <div class="page-header mb-4">
+    <h2><i class="bi bi-grid me-2 text-success"></i>Farmer Dashboard</h2>
+    <p class="text-muted mb-0">All your farming tools and live data in one place</p>
+  </div>
+
+  <!-- ── TOP STATS ROW ── -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-card-green">
+        <i class="bi bi-thermometer-half stat-icon"></i>
+        <div class="stat-value">{{ weather.temp }}°C</div>
+        <div class="stat-label">Temperature</div>
+        <small class="text-muted">{{ weather.city }}</small>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-card-blue">
+        <i class="bi bi-droplet stat-icon"></i>
+        <div class="stat-value">{{ weather.humidity }}%</div>
+        <div class="stat-label">Humidity</div>
+        <small class="text-muted">{{ weather.description }}</small>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-card-amber">
+        <i class="bi bi-currency-rupee stat-icon"></i>
+        <div class="stat-value">₹{{ prices[0].price if prices else '—' }}</div>
+        <div class="stat-label">Top Crop Price</div>
+        <small class="text-muted">{{ prices[0].crop if prices else '' }}</small>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-card-purple">
+        <i class="bi bi-award stat-icon"></i>
+        <div class="stat-value">{{ schemes|length }}</div>
+        <div class="stat-label">Schemes Available</div>
+        <small class="text-muted">tap to explore</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- ── WEATHER ADVISORY ── -->
+    <div class="col-lg-5">
+      <div class="card h-100 border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="bi bi-cloud-sun me-2 text-warning"></i>Weather Advisory</h6>
+          <a href="/weather" class="btn btn-sm btn-outline-secondary rounded-pill">Details</a>
+        </div>
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="weather-big-temp">{{ weather.temp }}°C</div>
+            <div>
+              <div class="fw-600 fs-6">{{ weather.description }}</div>
+              <div class="text-muted small">
+                <i class="bi bi-wind me-1"></i>{{ weather.wind_speed }} m/s &nbsp;
+                <i class="bi bi-droplet me-1"></i>{{ weather.humidity }}%
+              </div>
+              <div class="text-muted small">{{ weather.city }}</div>
+            </div>
+          </div>
+          {% for tip in weather.advisory %}
+          <div class="advisory-tip mb-2">
+            <i class="bi bi-chevron-right text-success me-2"></i>{{ tip }}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="card-footer text-end">
+          <a href="/weather" class="btn btn-sm btn-success rounded-pill">
+            <i class="bi bi-cloud-sun me-1"></i>Full Forecast
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MARKET PRICES ── -->
+    <div class="col-lg-7">
+      <div class="card h-100 border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="bi bi-graph-up me-2 text-primary"></i>Today's Mandi Prices</h6>
+          <a href="/market" class="btn btn-sm btn-outline-secondary rounded-pill">View All</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0 market-table">
+              <thead>
+                <tr>
+                  <th>Crop</th>
+                  <th>Mandi</th>
+                  <th>Price (₹/qtl)</th>
+                  <th>vs MSP</th>
+                  <th>Trend</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in prices %}
+                <tr>
+                  <td><span class="fw-500">{{ p.crop }}</span></td>
+                  <td><small class="text-muted">{{ p.mandi }}, {{ p.state }}</small></td>
+                  <td><strong>₹{{ p.price }}</strong></td>
+                  <td>
+                    {% if p.above_msp == true %}
+                      <span class="badge bg-success-subtle text-success">Above MSP</span>
+                    {% elif p.above_msp == false %}
+                      <span class="badge bg-danger-subtle text-danger">Below MSP</span>
+                    {% else %}
+                      <span class="badge bg-secondary-subtle text-secondary">No MSP</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if '↑' in p.trend %}
+                      <span class="text-success">{{ p.trend }}</span>
+                    {% elif '↓' in p.trend %}
+                      <span class="text-danger">{{ p.trend }}</span>
+                    {% else %}
+                      <span class="text-muted">{{ p.trend }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── QUICK ACCESS MODULES ── -->
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-lightning me-2 text-warning"></i>Quick Access</h6>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            {% set qa = [
+              ("/chat",    "bi-chat-dots",   "success", "AI Chat",       "Ask any farming question"),
+              ("/crop",    "bi-flower2",     "success", "Crop Advisor",  "Personalised crop picks"),
+              ("/soil",    "bi-layers",      "warning", "Soil & Fert.",  "Fertilizer schedules"),
+              ("/pest",    "bi-bug",         "danger",  "Pest & Disease","IPM treatment plans"),
+              ("/weather", "bi-cloud-sun",   "info",    "Weather",       "Farming advisories"),
+              ("/market",  "bi-graph-up",    "primary", "Market Prices", "Live mandi data"),
+              ("/schemes", "bi-award",       "secondary","Govt. Schemes","Subsidies & benefits"),
+              ("/settings","bi-gear",        "dark",    "Settings",      "Configure AI agent"),
+            ] %}
+            {% for url, icon, color, name, desc in qa %}
+            <div class="col-6 col-sm-4 col-md-3">
+              <a href="{{ url }}" class="quick-access-card d-block text-decoration-none">
+                <div class="quick-access-icon bg-{{ color }}-subtle text-{{ color }}">
+                  <i class="bi {{ icon }}"></i>
+                </div>
+                <div class="quick-access-text">
+                  <div class="fw-600 small">{{ name }}</div>
+                  <div class="text-muted" style="font-size:.75rem">{{ desc }}</div>
+                </div>
+              </a>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GOVERNMENT SCHEMES ── -->
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="bi bi-award me-2 text-secondary"></i>Key Government Schemes</h6>
+          <a href="/schemes" class="btn btn-sm btn-outline-secondary rounded-pill">All Schemes</a>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            {% for s in schemes %}
+            <div class="col-sm-6 col-lg-3">
+              <div class="scheme-mini-card h-100">
+                <div class="d-flex align-items-start gap-2">
+                  <i class="bi {{ s.icon }} text-success fs-5 mt-1"></i>
+                  <div>
+                    <div class="fw-600 small">{{ s.name }}</div>
+                    <div class="text-muted" style="font-size:.75rem">{{ s.benefit }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end row -->
+</div>
+{% endblock %}
