@@ -154,8 +154,8 @@ Visit [cloud.ibm.com](https://cloud.ibm.com) → Sign up (Lite tier is free)
 
 ### Step 5 — Add to .env
 ```
-IBM_API_KEY=<AEMxp8UN_ce_q_ZMmYyy-dcQjg4siTjIggjCqcL0JZa6>
-IBM_PROJECT_ID=<cbd34cbb-55f0-4e0b-afdc-f65855ae6a6e>
+IBM_API_KEY=<>
+IBM_PROJECT_ID=<>
 ```
 
 ### Available Granite Models
